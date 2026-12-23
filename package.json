@@ -1,0 +1,19 @@
+{
+  "name": "netacad-quiz-backend",
+  "version": "1.0.0",
+  "description": "Local AI backend service for NetAcad AI Quiz Assistant Chrome Extension",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetAcad AI Quiz Assistant</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+            <path d="M12 10v4"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>NetAcad Quiz AI</h1>
+          <span class="version-tag">v1.0.0</span>
+        </div>
+      </div>
+      <div id="backendStatusBadge" class="status-badge checking">
+        <span class="status-dot"></span>
+        <span class="status-label">Checking API...</span>
+      </div>
+    </header>
+
+    <!-- Toolbar / Action Buttons -->
+    <section class="toolbar">
+      <div class="primary-actions">
+        <button id="btnScan" class="btn btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          Scan Page
+        </button>
+        <button id="btnAnalyze" class="btn btn-accent" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+          </svg>
+          Analyze with AI
+        </button>
+      </div>
+      <div class="secondary-actions">
+        <button id="btnRescan" class="btn btn-subtle" title="Rescan current page">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          Rescan
+        </button>
+        <button id="btnClear" class="btn btn-subtle" title="Clear detected question">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          Clear
+        </button>
+      </div>
+    </section>
+
+    <!-- Message / Notification Banner -->
+    <div id="noticeBanner" class="banner hidden">
+      <div class="banner-icon"></div>
+      <div id="noticeMessage" class="banner-text"></div>
+      <button id="btnCloseBanner" class="banner-close" aria-label="Dismiss notice">&times;</button>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Loading State -->
+      <div id="loadingState" class="state-card loading-card hidden">
+        <div class="spinner"></div>
+        <p id="loadingText" class="loading-label">Scanning NetAcad page...</p>
+      </div>
+
+      <!-- Empty / Initial State -->
+      <div id="emptyState" class="state-card empty-card">
+        <div class="empty-icon">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </div>
+        <h2>No Question Scanned</h2>
+        <p>Navigate to an active Cisco NetAcad assessment or quiz tab and click <strong>Scan Page</strong> above.</p>
+        <div class="supported-domains">
+          <span>Supported domains:</span>
+          <code>*.netacad.com</code>
+          <code>*.cisco.com</code>
+          <code>*.skillsforall.com</code>
+        </div>
+      </div>
+
+      <!-- Detected Question View -->
+      <div id="questionCard" class="card hidden">
+        <div class="card-header">
+          <span class="card-title">Detected Quiz Question</span>
+          <span id="questionTypeBadge" class="type-badge single">Single Choice</span>
+        </div>
+        <div class="card-body">
+          <p id="detectedPrompt" class="question-prompt"></p>
+
+          <div id="visualWarningBanner" class="warning-callout hidden">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span><strong>Notice:</strong> This question contains a network diagram, topology image, or canvas. AI suggestions are based on detected text only and cannot see the diagram.</span>
+          </div>
+
+          <div class="options-container">
+            <div class="options-header">
+              <span>Answer Options (<span id="optionsCount">0</span> detected)</span>
+            </div>
+            <ul id="optionsList" class="options-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Suggestion Card -->
+      <div id="aiCard" class="card ai-card hidden">
+        <div class="card-header ai-header">
+          <div class="ai-header-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span class="card-title">AI Suggested Answer</span>
+          </div>
+          <div id="aiConfidenceBadge" class="confidence-badge high">High Confidence</div>
+        </div>
+        <div class="card-body">
+          <div id="aiUncertaintyAlert" class="uncertainty-box hidden">
+            <strong>Inconclusive / Needs More Context:</strong>
+            <p id="aiUncertaintyMsg"></p>
+          </div>
+
+          <div id="aiSuggestedOptionsBlock" class="suggested-answers-block">
+            <span class="subheading">Recommended Option(s):</span>
+            <div id="aiSuggestedAnswersList" class="suggested-items"></div>
+          </div>
+
+          <div class="explanation-block">
+            <span class="subheading">Networking Rationale & Explanation:</span>
+            <p id="aiExplanation" class="explanation-text"></p>
+          </div>
+
+          <div class="ethical-reminder">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>Always manually verify suggestions. The extension never automatically selects or submits answers.</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div class="footer-left">
+        <span class="footer-label">Backend:</span>
+        <span id="backendUrlText" class="footer-val">http://127.0.0.1:8787</span>
+      </div>
+      <div class="footer-right">
+        <a id="btnOpenOptions" href="#" class="footer-link">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Settings
+        </a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
